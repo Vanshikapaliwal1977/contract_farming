@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { FaSeedling, FaBars, FaUserCircle, FaFileContract, FaBell, 
          FaEdit, FaQuestionCircle, FaShareAlt, FaStar, FaSignOutAlt, 
-         FaHome, FaTimes, FaTrash, FaChevronDown, FaChevronUp } from 'react-icons/fa';
+         FaHome, FaTimes, FaTrash, FaChevronDown, FaChevronUp, FaPlus } from 'react-icons/fa';
+import { Link } from 'react-router-dom';
 import LandsSection from './LandsSection.jsx';    
 import EquipmentSection from './EquipmentSection';
 import LandsSectionRent from './LandsSectionRent';    
@@ -36,7 +37,7 @@ const Header = () => {
 
                 <nav className="hidden md:flex">
                     <a href="/FarmerDashboard" className="text-lg text-white font-semibold mr-4 hover:underline hover:text-yellow-300 transition-all duration-300">Home</a>
-                    <a href="#" className="text-lg text-white font-semibold mr-4 hover:underline hover:text-yellow-300 transition-all duration-300">Become a contract Farmer</a>
+                    <Link to="/CreateContract" className="text-lg text-white font-semibold mr-4 hover:underline hover:text-yellow-300 transition-all duration-300">Create Contract</Link>
                     <a href="#" className="text-lg text-white font-semibold mr-4 hover:underline hover:text-yellow-300 transition-all duration-300">Become a Buyer</a>
                     <a href="/ContactUs" className="text-lg text-white font-semibold mr-4 hover:underline hover:text-yellow-300 transition-all duration-300">Contact Us</a>
                     <a href="/about" className="text-lg text-white font-semibold hover:underline hover:text-yellow-300 transition-all duration-300">About Us</a>
@@ -80,17 +81,17 @@ const SectionTitle = ({ title }) => (
     </div>  
 );
 
-const Card = ({ id, image, title, area, price, status, actionText, actionLink, onDelete }) => (
+const Card = ({ id, image, title, area, price, status, onDelete }) => (
     <div className="bg-gray-100 border border-green-800 text-center p-4 rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300">
-      <img src={image} alt={title} className="w-full h-40 object-cover rounded-md mb-2" />
+      <img src={image || 'https://via.placeholder.com/300x200?text=No+Image'} alt={title} className="w-full h-40 object-cover rounded-md mb-2" />
       <h4 className="bg-green-800 text-white py-1 rounded-md text-lg font-semibold">{title}</h4>
-      <p className="text-gray-700 mt-1">{area}</p>
+      <p className="text-gray-700 mt-1">{area} acres</p>
       {price && <p className="font-bold text-gray-900 mt-1">₹{price}</p>}
       {status && <p className={`font-bold mt-1 ${status === 'Available' ? 'text-green-600' : 'text-orange-500'}`}>{status}</p>}
       <div className="mt-3 flex gap-2">
-        <a href={actionLink} className="block bg-green-800 text-white py-2 rounded-md hover:bg-green-600 transition flex-1">
-          {actionText}
-        </a>
+        <Link to={`/ViewDetails/${id}`} className="block bg-green-800 text-white py-2 rounded-md hover:bg-green-600 transition flex-1">
+          View Details
+        </Link>
         <button 
           onClick={() => onDelete(id)} 
           className="bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-800 transition"
@@ -114,15 +115,6 @@ const FarmerDashboard = () => {
         products: false,
         equipment: false
     });
-
-    const initialFormState = {
-        contracts: { image: "", title: "", area: "" },
-        lands: { image: "", title: "", area: "", price: "", status: "Available" },
-        rents: { image: "", title: "", area: "", price: "", status: "Available" },
-        products: { image: "", title: "", area: "", price: "", status: "Available" },
-        equipment: { image: "", title: "", area: "", price: "", status: "Available" }
-    };
-    const [forms, setForms] = useState(initialFormState);
 
     useEffect(() => {
         const fetchData = async (endpoint, setter) => {
@@ -178,40 +170,6 @@ const FarmerDashboard = () => {
         }
     };
 
-    const handleFormChange = (section, e) => {
-        setForms(prev => ({
-            ...prev,
-            [section]: { ...prev[section], [e.target.name]: e.target.value }
-        }));
-    };
-
-    const handleSubmit = async (e, section, endpoint, setter) => {
-        e.preventDefault();
-        try {
-          const token = localStorage.getItem('token');
-          const response = await fetch('/api/contracts', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({
-              title: forms.contracts.title,
-              description: 'Contract description',
-              price: 5000, // Example value
-              duration: 90 // Example value
-            })
-          });
-      
-          if (response.ok) {
-            const newContract = await response.json();
-            setContracts(prev => [...prev, newContract]);
-          }
-        } catch (error) {
-          console.error('Contract creation error:', error);
-        }
-      };
-
     const toggleShowAll = (section) => {
         setShowAll(prev => ({
             ...prev,
@@ -219,30 +177,40 @@ const FarmerDashboard = () => {
         }));
     };
 
-    const renderSection = (section, endpoint, setter, title, fields) => (
+    const renderContractsSection = () => (
         <>
-            <SectionTitle title={title} />
+            <SectionTitle title="Contracts For Farmers" />
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-12 w-full">
-                <div className="lg:col-span-3">
+                <div className="lg:col-span-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {section
-                            .slice(0, showAll[endpoint] ? section.length : 3)
-                            .map(item => (
+                        {contracts
+                            .slice(0, showAll.contracts ? contracts.length : 3)
+                            .map(contract => (
                                 <Card
-                                    key={item._id}
-                                    id={item._id}
-                                    {...item}
-                                    onDelete={(id) => handleDelete(id, endpoint, setter)}
+                                    key={contract._id}
+                                    id={contract._id}
+                                    image={contract.image}
+                                    title={contract.cropName}
+                                    area={contract.landArea}
+                                    price={contract.price}
+                                    status="Available"
+                                    onDelete={(id) => handleDelete(id, 'contracts', setContracts)}
                                 />
                             ))}
                     </div>
-                    {section.length > 3 && (
-                        <div className="mt-6 text-center">
+                    <div className="mt-6 flex justify-between items-center">
+                        <Link 
+                            to="/CreateContract"
+                            className="bg-green-800 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-all duration-300 shadow-md hover:shadow-lg flex items-center gap-2"
+                        >
+                            <FaPlus /> Create New Contract
+                        </Link>
+                        {contracts.length > 3 && (
                             <button
-                                onClick={() => toggleShowAll(endpoint)}
-                                className="bg-gradient-to-r from-green-700 to-green-600 text-white px-6 py-3 rounded-lg hover:from-green-600 hover:to-green-500 transition-all duration-300 shadow-md hover:shadow-lg flex items-center justify-center gap-2 mx-auto"
+                                onClick={() => toggleShowAll('contracts')}
+                                className="bg-gradient-to-r from-green-700 to-green-600 text-white px-6 py-2 rounded-lg hover:from-green-600 hover:to-green-500 transition-all duration-300 shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                             >
-                                {showAll[endpoint] ? (
+                                {showAll.contracts ? (
                                     <>
                                         <FaChevronUp className="inline-block" />
                                         Show Less
@@ -250,55 +218,13 @@ const FarmerDashboard = () => {
                                 ) : (
                                     <>
                                         <FaChevronDown className="inline-block" />
-                                        View All ({section.length - 3}+)
+                                        View All ({contracts.length - 3}+)
                                     </>
                                 )}
                             </button>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </div>
-
-                <form 
-                    onSubmit={(e) => handleSubmit(e, endpoint, endpoint, setter)} 
-                    className="bg-white p-6 rounded-lg shadow-md h-fit sticky top-4 mx-4"
-                >
-                    <h3 className="text-lg font-semibold mb-4">Add New {title.split(' ')[0]}</h3>
-                    {fields.map((field) => (
-                        field.type === 'select' ? (
-                            <div key={field.name} className="mb-4">
-                                <select
-                                    name={field.name}
-                                    value={forms[endpoint][field.name]}
-                                    onChange={(e) => handleFormChange(endpoint, e)}
-                                    className="w-full p-3 border border-gray-300 rounded text-sm md:text-base focus:ring-2 focus:ring-green-600"
-                                    required
-                                >
-                                    {field.options.map(option => (
-                                        <option key={option.value} value={option.value}>{option.label}</option>
-                                    ))}
-                                </select>
-                            </div>
-                        ) : (
-                            <div key={field.name} className="mb-4">
-                                <input
-                                    type="text"
-                                    name={field.name}
-                                    placeholder={field.placeholder}
-                                    value={forms[endpoint][field.name]}
-                                    onChange={(e) => handleFormChange(endpoint, e)}
-                                    className="w-full p-3 border border-gray-300 rounded text-sm md:text-base focus:ring-2 focus:ring-green-600"
-                                    required
-                                />
-                            </div>
-                        )
-                    ))}
-                    <button 
-                        type="submit" 
-                        className="w-full bg-green-800 text-white py-3 rounded hover:bg-green-600 transition text-sm md:text-base font-semibold"
-                    >
-                        Add New Contract
-                    </button>
-                </form>
             </div>
         </>
     );
@@ -312,11 +238,7 @@ const FarmerDashboard = () => {
                     <p className="text-lg mt-2 max-w-4xl mx-auto">Contract farming offers a strategic solution by establishing pre-agreed terms between farmers and buyers, ensuring a stable and reliable market for agricultural produce.</p>
                 </section>
 
-                {renderSection(contracts, 'contracts', setContracts, 'Contracts For Farmers', [
-                    { name: 'image', placeholder: 'Image URL' },
-                    { name: 'title', placeholder: 'Crop Name' },
-                    { name: 'area', placeholder: 'Land Area' }
-                ])}
+                {renderContractsSection()}
                 
                 <LandsSection/>
                 <LandsSectionRent />

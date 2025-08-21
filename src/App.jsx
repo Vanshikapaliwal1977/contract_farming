@@ -12,18 +12,14 @@ import RatingSystem from "./Components/RatingSystem.jsx";
 import ContractFormats from "./Components/ContractFormats.jsx";
 import BuyerDashboard from "./Components/BuyerDashboard.jsx";
 import ContractCard from "./Components/ContractCard.jsx";
+import ViewDetails from "./Components/ViewDetails.jsx";
+import ContractForm from "./Components/ContractForm.jsx";
 import './i18n';
-
-
 
 function App() {
   return (
-    
     <Suspense fallback={<div>Loading...</div>}>
-      
       <Router>
-
-        
         <Routes>
           <Route path="/" element={<Navigate to="/Dashboard" replace />} />
           <Route path="/Dashboard" element={<Dashboard />} />
@@ -35,11 +31,11 @@ function App() {
           <Route path="/Profile" element={<Profile />} />
           <Route path="/ContactSupport" element={<ContactSupport />} />
           <Route path="/RatingSystem" element={<RatingSystem />} />
-        
           <Route path="/ContractFormats" element={<ContractFormats />} />
           <Route path="/BuyerDashboard" element={<BuyerDashboard />} />
           <Route path="/ContractCard" element={<ContractCard />} />
-    
+          <Route path="/ViewDetails/:id" element={<ViewDetails />} />
+          <Route path="/CreateContract" element={<ContractForm />} />
           <Route path="*" element={<div>404 Not Found</div>} />
         </Routes>
       </Router>
